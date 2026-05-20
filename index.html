@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover"/>
+  <title>📚 Academia do Conhecimento</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:Georgia,serif;background:#0d0804;height:100vh;overflow:hidden;color:#3a2412;}
+    .app{width:100%;height:100vh;overflow:hidden;}
+    .content{width:100%;height:100vh;overflow-y:auto;scroll-behavior:smooth;}
+
+    .page{position:relative;min-height:100vh;padding:22px 16px 60px;display:flex;justify-content:center;align-items:flex-start;}
+    .bg{position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:radial-gradient(ellipse at 20% 10%,rgba(120,70,20,.55),transparent 55%),
+      radial-gradient(ellipse at 85% 90%,rgba(90,50,15,.6),transparent 55%),
+      radial-gradient(ellipse at 50% 50%,#efd9a8 0%,#dcb87a 60%,#b88a4a 100%);}
+    .bg::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 120px 30px rgba(50,25,5,.55);}
+    .inner{position:relative;z-index:1;width:100%;max-width:720px;text-align:center;padding:20px 18px 30px;}
+
+    .btn-back{background:rgba(58,36,18,.06);border:1.5px solid #3a2412;color:#3a2412;font-family:Georgia,serif;
+      font-weight:700;font-size:13px;padding:6px 14px;border-radius:2px;cursor:pointer;float:left;letter-spacing:.1em;}
+    .btn-back:hover{background:rgba(58,36,18,.15);}
+
+    .eyebrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px;}
+    .eyebrow span{font-weight:700;font-size:12px;letter-spacing:.3em;color:#3a2412;}
+    .flourish{color:#6b4a2a;font-size:18px;}
+    .title{font-size:clamp(36px,9vw,64px);font-weight:400;line-height:1;margin:6px 0 4px;color:#3a2412;}
+    .title b{color:#5a2e10;}
+    .rule{display:flex;align-items:center;justify-content:center;gap:12px;font-style:italic;font-size:14px;color:#6b4a2a;margin:6px 0 18px;}
+
+    .logo-shield{display:flex;justify-content:center;margin:8px 0 2px;}
+
+    .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px;}
+    .card{background:linear-gradient(180deg,rgba(255,235,190,.45),rgba(180,130,70,.25));
+      border:1.5px solid #3a2412;border-radius:3px;padding:16px 12px;cursor:pointer;color:#3a2412;
+      position:relative;box-shadow:inset 0 0 0 4px rgba(255,235,190,.35),inset 0 0 0 5px #3a2412,0 4px 0 rgba(58,36,18,.25),0 8px 18px rgba(40,20,5,.35);
+      transition:transform .2s;display:flex;flex-direction:column;align-items:center;gap:5px;font-family:Georgia,serif;}
+    .card:hover{transform:translateY(-3px);}
+    .card::before,.card::after{content:"";position:absolute;width:12px;height:12px;border:1.5px solid #3a2412;}
+    .card::before{top:-1px;left:-1px;border-right:none;border-bottom:none;}
+    .card::after{bottom:-1px;right:-1px;border-left:none;border-top:none;}
+    .card-wide{grid-column:1/-1;}
+    .card-ico{font-size:38px;margin-top:4px;}
+    .card-name{font-size:26px;font-weight:700;}
+    .card-sub{font-style:italic;font-size:13px;color:#6b4a2a;}
+    .footer{margin-top:24px;font-style:italic;font-size:13px;color:#6b4a2a;}
+
+    .topics{display:flex;flex-direction:column;gap:10px;margin-top:8px;text-align:left;}
+    .topic{display:flex;align-items:center;gap:14px;
+      background:linear-gradient(180deg,rgba(255,235,190,.4),rgba(180,130,70,.2));
+      border:1.5px solid #3a2412;border-radius:3px;padding:12px 16px;cursor:pointer;color:#3a2412;
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.3),inset 0 0 0 4px #3a2412,0 3px 0 rgba(58,36,18,.2);transition:transform .2s;}
+    .topic:hover{transform:translateY(-2px);}
+    .topic-ico{font-size:24px;}.topic-body{flex:1;}.topic-name{font-weight:700;font-size:17px;}
+    .topic-meta{font-style:italic;font-size:12px;color:#6b4a2a;}.topic-arrow{font-size:20px;}
+
+    .quiz-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+    .quiz-mid{flex:1;text-align:center;}.quiz-name{font-size:20px;font-weight:700;}
+    .quiz-meta{font-style:italic;font-size:12px;color:#6b4a2a;}.quiz-score{font-weight:700;color:#5a2e10;font-size:14px;}
+    .progress{height:9px;background:rgba(58,36,18,.15);border:1.5px solid #3a2412;border-radius:2px;overflow:hidden;margin:4px 0 12px;}
+    .progress-fill{height:100%;background:repeating-linear-gradient(45deg,#7a4f24 0 8px,#5a3818 8px 16px);transition:width .4s;}
+
+    .lives{display:flex;justify-content:center;gap:8px;margin-bottom:10px;font-size:26px;}
+    .heart{display:inline-flex;transition:all .3s;}.heart.lost{filter:grayscale(1);opacity:.3;transform:scale(.85);}
+
+    .scroll{position:relative;background:linear-gradient(180deg,rgba(255,235,190,.55),rgba(180,130,70,.3));
+      border:1.5px solid #3a2412;border-radius:2px;padding:20px 16px 16px;margin-bottom:12px;
+      box-shadow:inset 0 0 0 4px rgba(255,235,190,.4),inset 0 0 0 5px #3a2412,0 4px 0 rgba(58,36,18,.25);}
+    .scroll::before,.scroll::after{content:"📜";position:absolute;font-size:20px;}
+    .scroll::before{top:-12px;left:10px;}.scroll::after{bottom:-12px;right:10px;}
+    .scroll-tag{font-weight:700;font-size:10px;letter-spacing:.3em;color:#6b4a2a;text-align:center;margin-bottom:8px;}
+    .q-text{font-size:18px;line-height:1.45;color:#3a2412;text-align:center;}
+
+    .options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;}
+    @media(max-width:400px){.options{grid-template-columns:1fr;}}
+    .opt{display:flex;align-items:center;gap:9px;
+      background:linear-gradient(180deg,rgba(255,235,190,.5),rgba(180,130,70,.25));
+      border:1.5px solid #3a2412;border-radius:2px;padding:11px 12px;cursor:pointer;
+      color:#3a2412;font-size:15px;text-align:left;font-family:Georgia,serif;
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.35),0 2px 0 rgba(58,36,18,.2);transition:transform .15s;}
+    .opt-dot{color:#6b4a2a;flex-shrink:0;}
+    .opt:hover:not(:disabled){transform:translateY(-2px);}
+    .opt.selected{background:linear-gradient(180deg,#e0b97a,#b8843a);color:#1a0f06;}
+    .opt.correct{background:linear-gradient(180deg,#a8c878,#5a8030);color:#1a2806;border-color:#2d5a1e;}
+    .opt.wrong{background:linear-gradient(180deg,#c87878,#803030);color:#2a0606;border-color:#7a1f1f;}
+    .opt:disabled{cursor:default;}
+
+    .btn-main{width:100%;padding:13px;border:1.5px solid #3a2412;border-radius:2px;cursor:pointer;
+      font-weight:700;font-size:15px;letter-spacing:.1em;color:#3a2412;font-family:Georgia,serif;
+      background:linear-gradient(180deg,#e0b97a,#a87a3c);
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.4),0 4px 0 rgba(58,36,18,.3);transition:transform .15s;}
+    .btn-main.active{background:linear-gradient(180deg,#f0c97a,#a06820);}
+    .btn-main.active:hover{transform:translateY(-2px);}
+    .btn-main.off{opacity:.5;cursor:not-allowed;}
+
+    /* ARENA */
+    .arena{position:relative;background:linear-gradient(180deg,rgba(30,20,10,.9),rgba(15,8,3,.95));
+      border:3px solid #6b4226;border-radius:20px;padding:20px 16px;margin-bottom:14px;
+      box-shadow:inset 0 0 30px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);}
+    .arena-floor{width:100%;height:3px;background:linear-gradient(90deg,transparent,#8b6914,#c9a040,#8b6914,transparent);margin:8px 0;}
+    .stage{display:flex;align-items:flex-end;justify-content:space-between;min-height:160px;padding:0 4px;}
+    .fighter{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;}
+    .fighter-name{font-weight:700;font-size:13px;letter-spacing:.05em;color:#2d5a1e;}
+    .monster-name{color:#7a1f1f;}
+    .vs-badge{font-size:22px;font-weight:700;color:#c9a040;text-shadow:0 0 10px rgba(200,160,40,.5);align-self:center;padding-bottom:20px;flex-shrink:0;margin:0 6px;}
+    .bars-row{display:flex;gap:12px;margin:0 0 16px;}.bar-wrap{flex:1;}
+    .bar-label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.05em;margin-bottom:4px;}
+    .bar-track{height:10px;background:rgba(58,36,18,.2);border:1.5px solid #3a2412;border-radius:10px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:10px;transition:width .4s ease;}
+    .bar-hero .bar-fill{background:linear-gradient(90deg,#2d5a1e,#4a9a3f);}
+    .bar-monster .bar-fill{background:linear-gradient(90deg,#7a1f1f,#c0392b);}
+    .bar-online .bar-fill{background:linear-gradient(90deg,#1a5fa8,#4dd9ff);}
+    .battle-log{background:rgba(58,36,18,.08);border:1.5px solid #3a2412;border-radius:12px;padding:10px 14px;
+      min-height:44px;font-size:13px;font-weight:700;line-height:1.5;margin-bottom:12px;color:#3a2412;}
+
+    .hero-sprite{display:flex;flex-direction:column;align-items:center;animation:heroIdle 2s ease-in-out infinite;}
+    @keyframes heroIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .hero-sprite.attack{animation:heroAttack .5s ease!important;}
+    @keyframes heroAttack{0%{transform:translateX(0)}40%{transform:translateX(-20px) scale(1.05)}100%{transform:translateX(0)}}
+    .hero-sprite.hit{animation:heroHit .4s ease!important;}
+    @keyframes heroHit{0%{transform:translateX(0)}30%{transform:translateX(12px) rotate(6deg)}100%{transform:translateX(0)}}
+    .monster-sprite{display:flex;flex-direction:column;align-items:center;animation:monIdle 2.5s ease-in-out infinite;}
+    @keyframes monIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    .monster-sprite.hit{animation:monHit .4s ease!important;}
+    @keyframes monHit{0%{transform:translateX(0)}30%{transform:translateX(10px) rotate(-5deg)}100%{transform:translateX(0)}}
+    .monster-sprite.attack{animation:monAttack .5s ease!important;}
+    @keyframes monAttack{0%{transform:translateX(0)}40%{transform:translateX(15px) scale(1.05)}100%{transform:translateX(0)}}
+
+    .topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px;}
+    .topic-opt{background:linear-gradient(180deg,rgba(255,235,190,.4),rgba(180,130,70,.2));
+      border:1.5px solid #3a2412;border-radius:3px;padding:12px 8px;cursor:pointer;color:#3a2412;
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.3),inset 0 0 0 4px #3a2412,0 3px 0 rgba(58,36,18,.2);
+      transition:transform .2s;font-weight:700;font-size:13px;text-align:center;}
+    .topic-opt:hover{transform:translateY(-2px);}
+    .topic-opt.sel{border-color:#c9a040;background:linear-gradient(180deg,rgba(200,160,40,.3),rgba(180,130,40,.2));}
+    .topic-ico{font-size:22px;display:block;margin-bottom:4px;}
+
+    .diff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 20px;}
+    .diff-card{background:linear-gradient(180deg,rgba(255,235,190,.4),rgba(180,130,70,.2));
+      border:1.5px solid #3a2412;border-radius:3px;padding:14px 8px;cursor:pointer;color:#3a2412;
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.3),inset 0 0 0 4px #3a2412,0 3px 0 rgba(58,36,18,.2);
+      transition:transform .2s;font-weight:700;font-size:14px;text-align:center;}
+    .diff-card:hover{transform:translateY(-2px);}
+    .diff-card.easy{border-left:4px solid #4a9a3f;}
+    .diff-card.normal{border-left:4px solid #f5c842;}
+    .diff-card.hard{border-left:4px solid #c0392b;}
+    .diff-icon{font-size:28px;display:block;margin-bottom:4px;}
+
+    .result-overlay{position:fixed;inset:0;z-index:100;background:rgba(10,5,2,.9);display:flex;align-items:center;justify-content:center;display:none;}
+    .result-box{background:linear-gradient(180deg,#2a1a08,#1a0f04);border:3px solid #c9a063;border-radius:20px;
+      padding:36px 28px;text-align:center;max-width:360px;width:90%;color:#e8d5b5;box-shadow:0 20px 50px rgba(0,0,0,.7);}
+    .result-box .emoji{font-size:64px;display:block;margin-bottom:12px;}
+    .result-box h2{font-size:22px;margin-bottom:8px;color:#c9a063;}
+    .result-box p{font-size:14px;color:#d4b88c;margin-bottom:20px;line-height:1.5;}
+    .result-btn{background:linear-gradient(180deg,#e0b97a,#a87a3c);color:#3a2412;border:1.5px solid #3a2412;
+      border-radius:2px;padding:12px 32px;cursor:pointer;font-weight:700;font-size:16px;font-family:Georgia,serif;
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.4),0 4px 0 rgba(58,36,18,.3);transition:transform .15s;}
+    .result-btn:hover{transform:translateY(-2px);}
+
+    /* CONQUISTAS */
+    .ach-btn{position:fixed;top:16px;right:16px;z-index:100;width:44px;height:44px;border-radius:50%;
+      background:linear-gradient(180deg,#2a1a08,#1a0f04);border:2px solid #c9a063;color:#c9a063;
+      font-size:22px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.6);transition:transform .2s;}
+    .ach-btn:hover{transform:scale(1.1);}
+    .ach-btn .badge{position:absolute;top:-4px;right:-4px;background:#c9a063;color:#1a0f04;
+      border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+    .modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease;}
+    @keyframes fadeIn{from{opacity:0;}}
+    .modal{background:linear-gradient(180deg,#2a1a08,#1a0f04);border:2px solid #c9a063;border-radius:20px;
+      padding:24px 20px;width:92%;max-width:420px;max-height:80vh;overflow-y:auto;
+      box-shadow:0 20px 50px rgba(0,0,0,.7);color:#e8d5b5;text-align:center;}
+    .modal h2{font-family:Georgia,serif;color:#c9a063;font-size:24px;margin-bottom:16px;}
+    .ach-list{display:flex;flex-direction:column;gap:10px;}
+    .ach-item{display:flex;align-items:center;gap:12px;background:rgba(255,235,190,.08);border:1px solid rgba(200,160,40,.2);border-radius:12px;padding:12px 14px;}
+    .ach-item.unlocked{background:rgba(200,160,40,.15);border-color:rgba(200,160,40,.5);}
+    .ach-item.locked{opacity:.5;}.ach-icon{font-size:32px;flex-shrink:0;}.ach-info{flex:1;text-align:left;}
+    .ach-name{font-weight:700;font-size:15px;color:#f5d99a;}.ach-desc{font-size:11px;color:#a09070;margin-top:2px;}
+    .ach-status{font-size:11px;font-weight:700;letter-spacing:.1em;}.ach-status.ok{color:#6bc95c;}.ach-status.lk{color:#8a7a60;}
+    .modal-close{display:inline-block;margin-top:16px;background:rgba(200,160,40,.2);border:1px solid #c9a063;
+      color:#c9a063;padding:8px 24px;border-radius:20px;cursor:pointer;font-weight:700;font-size:13px;letter-spacing:.1em;}
+    .new-badge{display:inline-block;background:#c9a063;color:#1a0f04;border-radius:10px;padding:2px 8px;font-size:9px;font-weight:700;margin-left:6px;animation:pulse 1s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+
+    /* CHAPÉU */
+    .hat-container{position:relative;margin:8px 0 16px;animation:hatAppear .6s cubic-bezier(.34,1.56,.64,1);}
+    @keyframes hatAppear{from{opacity:0;transform:translateY(20px) scale(.9);}to{opacity:1;transform:translateY(0) scale(1);}}
+    .hat-stage{position:relative;display:flex;align-items:flex-end;gap:14px;padding:0 4px;}
+    .hat-avatar{flex-shrink:0;width:70px;height:90px;cursor:pointer;position:relative;z-index:2;
+      filter:drop-shadow(0 8px 20px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(200,160,40,.4));}
+    .hat-bubble{flex:1;position:relative;background:linear-gradient(165deg,#1a1008,#0d0703);
+      border:1.5px solid #c9a063;border-radius:16px 16px 16px 4px;padding:14px 16px;
+      box-shadow:0 0 0 1px rgba(200,160,80,.15),0 8px 24px rgba(0,0,0,.6);z-index:2;}
+    .hat-bubble-body{color:#e8d5b5;font-size:14px;line-height:1.6;font-style:italic;}
+    .home-hat-stage{position:relative;display:flex;justify-content:center;margin:8px 0 14px;animation:hatFloat 3s ease-in-out infinite;}
+    @keyframes hatFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    .home-hat-glow{position:absolute;inset:-20px;border-radius:50%;
+      background:radial-gradient(ellipse,rgba(200,160,60,.35),transparent 70%);animation:hatGlow 2.5s ease-in-out infinite;}
+    @keyframes hatGlow{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:.8;transform:scale(1.1)}}
+    .intro-bubble{background:linear-gradient(165deg,#1a1008,#0d0703);border:1.5px solid #c9a063;
+      border-radius:14px;padding:14px 18px;font-size:14px;font-style:italic;line-height:1.6;
+      color:#e8d5b5;box-shadow:0 8px 24px rgba(0,0,0,.6);margin:10px 0 18px;text-align:left;}
+    .intro-bubble-header{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+    .intro-bubble-badge{font-size:9px;letter-spacing:.25em;color:#c9a063;font-weight:700;text-transform:uppercase;}
+
+    .path{display:flex;flex-direction:column;gap:4px;margin-top:18px;position:relative;padding:10px 0;}
+    .path-row{display:flex;align-items:center;position:relative;min-height:78px;}
+    .path-row.left{justify-content:flex-start;padding-left:10%;}.path-row.right{justify-content:flex-end;padding-right:10%;}
+    .path-conn{position:absolute;left:50%;top:-10px;width:4px;height:30px;
+      background:repeating-linear-gradient(180deg,#5a3818 0 6px,transparent 6px 12px);transform:translateX(-50%);}
+    .path-conn.first{display:none;}
+    .phase-node{display:flex;flex-direction:column;align-items:center;justify-content:center;
+      width:82px;height:82px;border-radius:50%;background:linear-gradient(180deg,#e0b97a,#a87a3c);
+      border:3px solid #3a2412;cursor:pointer;color:#3a2412;font-family:Georgia,serif;font-weight:700;
+      box-shadow:inset 0 0 0 3px rgba(255,235,190,.4),0 6px 0 rgba(58,36,18,.4),0 10px 20px rgba(0,0,0,.3);
+      transition:transform .2s;position:relative;z-index:2;}
+    .phase-node:hover:not(:disabled){transform:translateY(-3px) scale(1.05);}
+    .phase-node.locked{background:linear-gradient(180deg,#8a7a60,#5a4a30);color:#2a1a08;cursor:not-allowed;opacity:.7;}
+    .phase-node.done{background:linear-gradient(180deg,#a8c878,#5a8030);}
+    .phase-node.current{animation:phasePulse 1.5s ease-in-out infinite;}
+    @keyframes phasePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+    .phase-num{font-size:24px;line-height:1;}.phase-lbl{font-size:10px;letter-spacing:.1em;margin-top:2px;}
+
+    .stat-row{display:flex;justify-content:center;gap:24px;margin:14px 0;font-size:16px;}
+    .stat-badge{display:flex;align-items:center;gap:8px;background:rgba(58,36,18,.1);border:1.5px solid #3a2412;border-radius:30px;padding:6px 14px;}
+    .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+      background:rgba(20,10,3,.95);border:1px solid #b88634;color:#ffd78b;
+      padding:12px 24px;border-radius:40px;font-weight:700;z-index:9999;
+      box-shadow:0 10px 25px black;animation:toastIn .3s ease;}
+    @keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(16px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+    .room-code{font-size:28px;font-weight:700;color:#c9a063;letter-spacing:.2em;margin:12px 0;}
+    .color-picker{display:flex;justify-content:center;gap:12px;margin:15px 0;}
+    .color-opt{width:40px;height:40px;border-radius:50%;border:3px solid #3a2412;cursor:pointer;transition:transform .2s;}
+    .color-opt:hover,.color-opt.selected{transform:scale(1.2);border-color:#ffd78b;}
+    .btn-ready{width:100%;padding:15px;border:3px solid #4a9a3f;border-radius:12px;cursor:pointer;
+      font-weight:700;font-size:18px;letter-spacing:.1em;color:#1a2806;font-family:Georgia,serif;
+      background:linear-gradient(180deg,#a8c878,#5a8030);margin:12px 0;}
+    .btn-ready.ready{background:linear-gradient(180deg,#f0c97a,#a06820);border-color:#c9a040;color:#3a2412;}
+  </style>
+</head>
+<body>
+<div class="app"><div class="content" id="root"></div></div>
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-box"><span class="emoji" id="resEmoji"></span><h2 id="resTitle"></h2><p id="resMsg"></p><button class="result-btn" onclick="resetBattle()">⚔️ Jogar Novamente</button></div>
+</div>
+
+<script>
+  // ============ FIREBASE (MANTIDO INTACTO) ============
+  const firebaseConfig = {
+    apiKey: "AIzaSyCDntu7opRZPw_wdO5uVnyNGG-2fKWJNqM",
+    authDomain: "academia-do-conhecimento-4d5ed.firebaseapp.com",
+    databaseURL: "https://academia-do-conhecimento-4d5ed-default-rtdb.firebaseio.com",
+    projectId: "academia-do-conhecimento-4d5ed",
+    storageBucket: "academia-do-conhecimento-4d5ed.firebasestorage.app",
+    messagingSenderId: "97662021658",
+    appId: "1:97662021658:web:8045cd6f26ba3c785561a3"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // ============ BANCOS DE PERGUNTAS COMPLETOS ============
+  const mathOpsEasy = [
+    { q:"Quanto é 5 + 3?", ans:"8", exp:"5 + 3 = 8." },{ q:"Quanto é 10 − 4?", ans:"6", exp:"10 − 4 = 6." },
+    { q:"Quanto é 3 × 4?", ans:"12", exp:"3 × 4 = 12." },{ q:"Quanto é 20 ÷ 5?", ans:"4", exp:"20 ÷ 5 = 4." },
+    { q:"Quanto é 8 + 7?", ans:"15", exp:"8 + 7 = 15." },{ q:"Quanto é 15 − 6?", ans:"9", exp:"15 − 6 = 9." },
+    { q:"Quanto é 5 × 5?", ans:"25", exp:"5 × 5 = 25." },{ q:"Quanto é 30 ÷ 3?", ans:"10", exp:"30 ÷ 3 = 10." },
+    { q:"Quanto é 20 + 30?", ans:"50", exp:"20 + 30 = 50." },{ q:"Quanto é 50 − 20?", ans:"30", exp:"50 − 20 = 30." },
+    { q:"Quanto é 6 × 3?", ans:"18", exp:"6 × 3 = 18." },{ q:"Quanto é 40 ÷ 8?", ans:"5", exp:"40 ÷ 8 = 5." },
+    { q:"Quanto é 25 + 25?", ans:"50", exp:"25 + 25 = 50." },{ q:"Quanto é 90 − 10?", ans:"80", exp:"90 − 10 = 80." },
+    { q:"Quanto é 7 × 5?", ans:"35", exp:"7 × 5 = 35." }
+  ];
+  const mathOpsNormal = [
+    { q:"Quanto é 12 + 8?", ans:"20", exp:"12 + 8 = 20." },{ q:"Quanto é 25 − 9?", ans:"16", exp:"25 − 9 = 16." },
+    { q:"Quanto é 7 × 6?", ans:"42", exp:"7 × 6 = 42." },{ q:"Quanto é 81 ÷ 9?", ans:"9", exp:"81 ÷ 9 = 9." },
+    { q:"Quanto é 15 + 27?", ans:"42", exp:"15 + 27 = 42." },{ q:"Quanto é 100 − 47?", ans:"53", exp:"100 − 47 = 53." },
+    { q:"Quanto é 8 × 7?", ans:"56", exp:"8 × 7 = 56." },{ q:"Quanto é 144 ÷ 12?", ans:"12", exp:"144 ÷ 12 = 12." },
+    { q:"Quanto é 34 + 59?", ans:"93", exp:"34 + 59 = 93." },{ q:"Quanto é 200 − 128?", ans:"72", exp:"200 − 128 = 72." },
+    { q:"Quanto é 13 × 7?", ans:"91", exp:"13 × 7 = 91." },{ q:"Quanto é 156 ÷ 12?", ans:"13", exp:"156 ÷ 12 = 13." },
+    { q:"Quanto é 48 + 67?", ans:"115", exp:"48 + 67 = 115." },{ q:"Quanto é 500 − 234?", ans:"266", exp:"500 − 234 = 266." },
+    { q:"Quanto é 25 × 8?", ans:"200", exp:"25 × 8 = 200." }
+  ];
+  const mathOpsHard = [
+    { q:"Livraria: 243+180+96=?", ans:"519", exp:"243+180+96=519." },{ q:"Fábrica: 3500−1275−860=?", ans:"1365", exp:"3500−2135=1365." },
+    { q:"Ônibus: 48×7×5=?", ans:"1680", exp:"48×7×5=1680." },{ q:"540÷18=?", ans:"30", exp:"540÷18=30." },
+    { q:"Salário: 2450−980−450=?", ans:"1020", exp:"2450−1430=1020." },{ q:"24×35×12=?", ans:"10080", exp:"24×35×12=10080." },
+    { q:"Time: 18+dobro=?", ans:"54", exp:"18+36=54." },{ q:"15×48−520=?", ans:"200", exp:"720−520=200." },
+    { q:"Tijolos: 1250+980+1470=?", ans:"3700", exp:"3700." },{ q:"Biblioteca: 2400+675−320=?", ans:"2755", exp:"2755." },
+    { q:"Mercado: 456+389=?", ans:"845", exp:"845." },{ q:"Leite: 2800−945−1230=?", ans:"625", exp:"625." },
+    { q:"Caminhão: 65×8=?", ans:"520", exp:"520." },{ q:"Evento: 1200−55×8=?", ans:"760", exp:"760." },
+    { q:"Máquina: 48×8×3=?", ans:"1152", exp:"1152." }
+  ];
+  const mathRaizEasy = [
+    { q:"√4=?", ans:"2" },{ q:"√9=?", ans:"3" },{ q:"√16=?", ans:"4" },{ q:"√25=?", ans:"5" },
+    { q:"√36=?", ans:"6" },{ q:"√49=?", ans:"7" },{ q:"√64=?", ans:"8" },{ q:"√81=?", ans:"9" },
+    { q:"√100=?", ans:"10" },{ q:"√1=?", ans:"1" },{ q:"√0=?", ans:"0" },{ q:"√121=?", ans:"11" },
+    { q:"√144=?", ans:"12" },{ q:"√169=?", ans:"13" },{ q:"√196=?", ans:"14" }
+  ].map(q=>({...q,exp:`${q.ans}×${q.ans}=${parseInt(q.ans)*parseInt(q.ans)}`}));
+  const mathRaizNormal = [
+    { q:"√225=?", ans:"15" },{ q:"√256=?", ans:"16" },{ q:"√289=?", ans:"17" },{ q:"√324=?", ans:"18" },
+    { q:"√361=?", ans:"19" },{ q:"√400=?", ans:"20" },{ q:"√441=?", ans:"21" },{ q:"√484=?", ans:"22" },
+    { q:"√529=?", ans:"23" },{ q:"√576=?", ans:"24" },{ q:"√625=?", ans:"25" },
+    { q:"√49×√4=?", ans:"14", exp:"7×2=14" },{ q:"√81+√144=?", ans:"21", exp:"9+12=21" },
+    { q:"√400÷√25=?", ans:"4", exp:"20÷5=4" },{ q:"√36+√64=?", ans:"14", exp:"6+8=14" }
+  ].map(q=>({...q,exp:q.exp||`${q.ans}×${q.ans}=${parseInt(q.ans)*parseInt(q.ans)}`}));
+  const mathRaizHard = [
+    { q:"√676=?", ans:"26" },{ q:"√729=?", ans:"27" },{ q:"√784=?", ans:"28" },{ q:"√841=?", ans:"29" },
+    { q:"√900=?", ans:"30" },{ q:"√961=?", ans:"31" },{ q:"√1024=?", ans:"32" },{ q:"√1089=?", ans:"33" },
+    { q:"√1156=?", ans:"34" },{ q:"√1225=?", ans:"35" }
+  ].map(q=>({...q,exp:q.exp||`${q.ans}×${q.ans}=${parseInt(q.ans)*parseInt(q.ans)}`}));
+  const mathConjEasy = [
+    { q:"O que são números naturais?", ans:"0, 1, 2, 3...", exp:"ℕ = {0,1,2,3...}" },
+    { q:"O número 5 é natural?", ans:"Sim", exp:"5 ∈ ℕ." },{ q:"O 0 pertence aos naturais?", ans:"Sim", exp:"0 ∈ ℕ." },
+    { q:"Qual símbolo dos naturais?", ans:"ℕ", exp:"ℕ = Naturais." },{ q:"O número 10 é natural?", ans:"Sim", exp:"10 ∈ ℕ." },
+    { q:"O número 7 pertence aos:", ans:"Naturais", exp:"7 ∈ ℕ." },{ q:"Todo natural é inteiro?", ans:"Sim", exp:"ℕ ⊂ ℤ." },
+    { q:"O número 3 é natural?", ans:"Sim", exp:"3 ∈ ℕ." },{ q:"ℕ representa:", ans:"Naturais", exp:"ℕ = {0,1,2,3...}." },
+    { q:"O número 100 é natural?", ans:"Sim", exp:"100 ∈ ℕ." },{ q:"O número 1 é natural?", ans:"Sim", exp:"1 ∈ ℕ." },
+    { q:"O número 20 é natural?", ans:"Sim", exp:"20 ∈ ℕ." },{ q:"O número 15 é natural?", ans:"Sim", exp:"15 ∈ ℕ." },
+    { q:"Conjunto de contagem é:", ans:"ℕ", exp:"ℕ = Naturais." },{ q:"O número 8 é natural?", ans:"Sim", exp:"8 ∈ ℕ." }
+  ];
+  const mathConjNormal = [
+    { q:"O número -3 é inteiro?", ans:"Sim", exp:"-3 ∈ ℤ." },{ q:"Qual conjunto tem negativos?", ans:"ℤ", exp:"ℤ = inteiros." },
+    { q:"Inteiros: qual símbolo?", ans:"ℤ", exp:"ℤ = Zahlen." },{ q:"1/2 é um número:", ans:"Racional", exp:"Fração = racional." },
+    { q:"-5 pertence aos:", ans:"Inteiros", exp:"-5 ∈ ℤ." },{ q:"2,5 é racional?", ans:"Sim", exp:"2,5 = 5/2." },
+    { q:"0,75 é:", ans:"Racional", exp:"0,75 = 3/4." },{ q:"ℤ representa:", ans:"Inteiros", exp:"ℤ = inteiros." },
+    { q:"0 é inteiro?", ans:"Sim", exp:"0 ∈ ℤ." },{ q:"ℚ representa:", ans:"Racionais", exp:"ℚ = frações." },
+    { q:"3,5 é:", ans:"Racional", exp:"3,5 = 7/2." },{ q:"10 é inteiro?", ans:"Sim", exp:"10 ∈ ℤ." },
+    { q:"-1 pertence aos:", ans:"Inteiros", exp:"-1 ∈ ℤ." },{ q:"0,333... é:", ans:"Racional", exp:"= 1/3." },
+    { q:"ℕ ⊂ ℤ significa:", ans:"Natural contido em Inteiro", exp:"ℕ dentro de ℤ." }
+  ];
+  const mathConjHard = [
+    { q:"√2 é:", ans:"Irracional" },{ q:"π é:", ans:"Irracional" },{ q:"O que é irracional?", ans:"Decimal infinito não periódico" },
+    { q:"√3 é:", ans:"Irracional" },{ q:"ℝ representa:", ans:"Reais" },{ q:"Maior conjunto:", ans:"ℝ (Reais)" },
+    { q:"√9 é:", ans:"Natural" },{ q:"√-1 pertence a:", ans:"Complexos" },{ q:"e (Euler) é:", ans:"Irracional" },
+    { q:"Primos são:", ans:"Infinitos" },{ q:"√4 é:", ans:"Natural" },{ q:"ℚ ∩ ℤ = ?", ans:"ℤ" },
+    { q:"0,101001... é:", ans:"Irracional" },{ q:"ℤ− representa:", ans:"Inteiros negativos" },{ q:"√25 é:", ans:"Natural" }
+  ].map(q=>({...q,exp:q.exp||`A resposta é "${q.ans}".`}));
+  const portConecEasy = [
+    { q:"Conector de conclusão:", ans:"portanto" },{ q:"Conector de oposição:", ans:"mas" },
+    { q:"Conector de adição:", ans:"e" },{ q:"Conector de causa:", ans:"porque" },
+    { q:"Conector de tempo:", ans:"quando" },{ q:"Conector de condição:", ans:"se" },
+    { q:"'Estudei, ___ passei.'", ans:"portanto" },{ q:"'Comprei pão ___ leite.'", ans:"e" },
+    { q:"Conector alternativo:", ans:"ou" },{ q:"'Não fui ___ doente.'", ans:"porque" },
+    { q:"Conector de finalidade:", ans:"para" },{ q:"'___ cheguei, dormi.'", ans:"Quando" },
+    { q:"'___ estudar, passará.'", ans:"Se" },{ q:"Conector de comparação:", ans:"como" },
+    { q:"'Ele saiu ___ voltou.'", ans:"e" }
+  ].map(q=>({...q,exp:`"${q.ans}" é o conector correto.`}));
+  const portConecNormal = [
+    { q:"Conector de concessão:", ans:"embora" },{ q:"Conector de conformidade:", ans:"conforme" },
+    { q:"'___ chovesse, fomos.'", ans:"Embora" },{ q:"Conector de proporção:", ans:"à medida que" },
+    { q:"'___ mais leio, mais sei.'", ans:"Quanto" },{ q:"'Agi ___ foi instruído.'", ans:"conforme" },
+    { q:"'Não gosto ___ dele.'", ans:"mas" },{ q:"'___ você vir, traga.'", ans:"Caso" },
+    { q:"'Fui bem ___ estudei.'", ans:"porque" },{ q:"'___ cansado, continuei.'", ans:"Embora" },
+    { q:"'Fez ___ pôde.'", ans:"como" },{ q:"'___ insista, não cedo.'", ans:"Embora" },
+    { q:"'Estudo ___ aprender.'", ans:"para" },{ q:"Conector de oposição:", ans:"porém" },
+    { q:"Conector de conclusão:", ans:"logo" }
+  ].map(q=>({...q,exp:`"${q.ans}" é o conector correto.`}));
+  const portConecHard = [
+    { q:"'Embora chovesse, saímos.' Indica:", ans:"Concessão" },{ q:"'Estudou tanto que passou.':", ans:"Consequência" },
+    { q:"'Como estava doente, faltou.':", ans:"Causa" },{ q:"'Fez conforme o chefe pediu.':", ans:"Conformidade" },
+    { q:"'À proporção que estuda.':", ans:"Proporção" },{ q:"'Salvo se chover.':", ans:"Condição" },
+    { q:"'Visto que estudou.':", ans:"Causa" },{ q:"'Contanto que se esforce.':", ans:"Condição" },
+    { q:"'Ainda que doa.':", ans:"Concessão" },{ q:"'Assim que chegar.':", ans:"Tempo" },
+    { q:"'Desde que se dedique.':", ans:"Condição" },{ q:"'Por mais que tente.':", ans:"Concessão" },
+    { q:"'Segundo o professor.':", ans:"Conformidade" },{ q:"'Mal chegou, saiu.':", ans:"Tempo" },
+    { q:"'Já que você pediu.':", ans:"Causa" }
+  ].map(q=>({...q,exp:`Indica relação de ${q.ans.toLowerCase()}.`}));
+  const portGramEasy = [
+    { q:"Substantivo:", ans:"casa" },{ q:"Verbo:", ans:"cantar" },{ q:"Adjetivo:", ans:"bonito" },
+    { q:"Artigo definido:", ans:"o" },{ q:"Pronome pessoal:", ans:"ele" },{ q:"Plural de cidadão:", ans:"cidadãos" },
+    { q:"Feminino de poeta:", ans:"poetisa" },{ q:"Sinônimo de belo:", ans:"bonito" },{ q:"Antônimo de bom:", ans:"mau" },
+    { q:"Conjunção aditiva:", ans:"e" },{ q:"Aumentativo de casa:", ans:"casarão" },{ q:"Diminutivo de livro:", ans:"livrinho" },
+    { q:"Verbo no infinitivo:", ans:"amar" },{ q:"Numeral:", ans:"dois" },{ q:"Interjeição:", ans:"oh!" }
+  ].map(q=>({...q,exp:`A resposta é "${q.ans}".`}));
+  const portGramNormal = [
+    { q:"Advérbio:", ans:"rapidamente" },{ q:"Preposição:", ans:"de" },{ q:"Verbo no gerúndio:", ans:"amando" },
+    { q:"Verbo no particípio:", ans:"amado" },{ q:"Sujeito de 'Choveu':", ans:"inexistente" },
+    { q:"Predicado verbal:", ans:"tem verbo de ação" },{ q:"Predicado nominal:", ans:"tem verbo de ligação" },
+    { q:"Objeto direto:", ans:"sem preposição" },{ q:"Objeto indireto:", ans:"com preposição" },
+    { q:"Adjunto adverbial:", ans:"modifica verbo" },{ q:"Voz ativa:", ans:"sujeito pratica" },
+    { q:"Voz passiva:", ans:"sujeito sofre" },{ q:"Período simples:", ans:"uma oração" },
+    { q:"Período composto:", ans:"duas ou mais orações" },{ q:"Oração coordenada:", ans:"independente" }
+  ].map(q=>({...q,exp:`"${q.ans}" é a classificação correta.`}));
+  const portGramHard = [
+    { q:"Substantivo em 'O cachorro correu':", ans:"cachorro" },{ q:"Qual é verbo?", ans:"estudar" },
+    { q:"Qual é pronome?", ans:"ela" },{ q:"Frase correta:", ans:"Nós vamos à escola." },
+    { q:"Qual é adjetivo?", ans:"inteligente" },{ q:"Feminino de ator:", ans:"atriz" },
+    { q:"Pontuação correta:", ans:"Maria gosta de dançar, cozinhar e cantar." },{ q:"Escrita correta:", ans:"exceção" },
+    { q:"Antônimo de feliz:", ans:"triste" },{ q:"Predicado nominal:", ans:"tem verbo de ligação" },
+    { q:"Voz passiva:", ans:"sujeito sofre" },{ q:"Oração coordenada:", ans:"independente" },
+    { q:"Autor de Vidas Secas:", ans:"Graciliano Ramos" },{ q:"Metáfora:", ans:"comparação implícita" },
+    { q:"Autor de A Hora da Estrela:", ans:"Clarice Lispector" }
+  ].map(q=>({...q,exp:`A resposta é "${q.ans}".`}));
+
+  const GLOBAL_ONLINE_POOL = [...mathOpsEasy, ...mathOpsNormal, ...portGramEasy, ...portGramNormal];
+
+  // ============ FUNÇÕES AUXILIARES ============
+  const monsters = [{ name:"Slime Verde", type:"slime" },{ name:"Dragão de Fogo", type:"fire" },{ name:"Golem de Gelo", type:"ice" },{ name:"Espectro Sombrio", type:"dark" }];
+  function monsterHTML(type){const c={slime:{head:"#6bcf3a",body:"#6bcf3a",horn:"#4aab1c",arm:"#4aab1c",leg:"#4aab1c",eye:"#1a4a00"},fire:{head:"#e8420a",body:"#e8420a",horn:"#ff7c00",arm:"#c33000",leg:"#c33000",eye:"#ff0"},ice:{head:"#3ab4e8",body:"#3ab4e8",horn:"#aee4ff",arm:"#1a8ab0",leg:"#1a8ab0",eye:"#003366"},dark:{head:"#5a1db0",body:"#5a1db0",horn:"#9b5de5",arm:"#3d0d80",leg:"#3d0d80",eye:"#ff00cc"}}[type]||{head:"#6bcf3a",body:"#6bcf3a",horn:"#4aab1c",arm:"#4aab1c",leg:"#4aab1c",eye:"#1a4a00"};return `<div class="monster-sprite" id="monsterSprite"><div style="display:flex;gap:4px;"><div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:14px solid ${c.horn};"></div><div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:14px solid ${c.horn};"></div></div><div style="width:56px;height:46px;background:${c.head};border-radius:12px 12px 8px 8px;border:2px solid rgba(0,0,0,.3);position:relative;"><div style="position:absolute;top:10px;left:10px;width:9px;height:11px;background:#fff;border-radius:50% 50% 40% 40%;"><div style="width:5px;height:7px;background:${c.eye};border-radius:50%;position:absolute;top:2px;left:50%;transform:translateX(-50%);"></div></div><div style="position:absolute;top:10px;right:10px;width:9px;height:11px;background:#fff;border-radius:50% 50% 40% 40%;"><div style="width:5px;height:7px;background:${c.eye};border-radius:50%;position:absolute;top:2px;left:50%;transform:translateX(-50%);"></div></div><div style="position:absolute;bottom:6px;width:26px;height:9px;background:rgba(0,0,0,.25);border-radius:0 0 13px 13px;border:2px solid rgba(0,0,0,.3);"></div></div><div style="width:52px;height:38px;background:${c.body};border-radius:8px;border:2px solid rgba(0,0,0,.3);position:relative;"><div style="position:absolute;top:4px;left:-10px;width:12px;height:28px;background:${c.arm};border-radius:6px;transform:rotate(-15deg);"></div><div style="position:absolute;top:4px;right:-10px;width:12px;height:28px;background:${c.arm};border-radius:6px;transform:rotate(15deg);"></div></div><div style="display:flex;gap:5px;margin-top:2px;"><div style="width:12px;height:20px;background:${c.leg};border-radius:5px;"></div><div style="width:12px;height:20px;background:${c.leg};border-radius:5px;"></div></div></div>`;}
+  function heroHTML(color){const cc={green:{head:"#6bcf3a",body:"#6bcf3a",dark:"#4aab1c",visor:"rgba(74,171,28,.5)",glow:"#4aab1c"},blue:{head:"#4dd9ff",body:"#1a8fff",dark:"#1a5fa8",visor:"rgba(26,143,255,.5)",glow:"#1a8fff"},red:{head:"#ff4e6a",body:"#c0392b",dark:"#7a1f1f",visor:"rgba(192,57,43,.5)",glow:"#c0392b"},purple:{head:"#9b5de5",body:"#5a1db0",dark:"#3d0d80",visor:"rgba(90,29,176,.5)",glow:"#5a1db0"}};const c=cc[color]||cc.green;return `<div class="hero-sprite" id="heroSprite"><div style="width:42px;height:18px;background:${c.dark};border:2px solid ${c.head};border-radius:12px 12px 0 0;position:relative;"><div style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:26px;height:7px;background:${c.visor};border-radius:4px;box-shadow:0 0 6px ${c.glow};"></div></div><div style="width:34px;height:24px;background:#f5c8a0;border:1.5px solid #d4a880;border-radius:5px;"></div><div style="width:38px;height:32px;background:${c.dark};border:2px solid ${c.head};border-radius:6px 6px 4px 4px;position:relative;"><div style="position:absolute;top:5px;left:50%;transform:translateX(-50%);width:18px;height:10px;background:rgba(255,255,255,.15);border-radius:4px;border:1px solid rgba(255,255,255,.2);"></div></div><div style="display:flex;gap:2px;margin-top:-1px;"><div style="width:10px;height:24px;background:${c.dark};border:1.5px solid ${c.head};border-radius:5px;"></div><div style="width:5px;height:32px;background:linear-gradient(180deg,#d4e8ff,${c.head},#7ab8ff);border-radius:3px;box-shadow:0 0 6px ${c.glow};"></div><div style="width:10px;height:24px;background:${c.dark};border:1.5px solid ${c.head};border-radius:5px;"></div></div><div style="display:flex;gap:4px;margin-top:1px;"><div style="width:12px;height:20px;background:#1a3d10;border-radius:4px;"></div><div style="width:12px;height:20px;background:#1a3d10;border-radius:4px;"></div></div><div style="display:flex;gap:4px;"><div style="width:15px;height:7px;background:#0f2a08;border-radius:3px 3px 5px 5px;"></div><div style="width:15px;height:7px;background:#0f2a08;border-radius:3px 3px 5px 5px;"></div></div></div>`;}
+  function logoShieldSVG(){return `<svg viewBox="0 0 80 90" width="70" height="80"><defs><linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c9a040"/><stop offset="100%" stop-color="#8b6914"/></linearGradient></defs><path d="M40 2 L74 14 L74 50 Q74 72 40 86 Q6 72 6 50 L6 14 Z" fill="none" stroke="url(#sg)" stroke-width="3"/><line x1="40" y1="16" x2="40" y2="68" stroke="url(#sg)" stroke-width="4" stroke-linecap="round"/><line x1="28" y1="42" x2="52" y2="42" stroke="url(#sg)" stroke-width="4" stroke-linecap="round"/><path d="M40 16 L30 38 L22 34 L34 52 L40 46 L46 52 L58 34 L50 38 Z" fill="url(#sg)" opacity=".8"/></svg>`;}
+  function hatSVG(mood){const isOk=mood==="ok",isErr=mood==="err";const mouth=isOk?"M 18 56 Q 24 64 30 61 Q 36 64 42 56":isErr?"M 20 61 Q 26 53 34 55 Q 38 53 40 61":"M 20 57 Q 26 63 30 59 Q 34 63 40 57";return `<svg viewBox="0 0 60 85" style="width:100%;height:100%"><ellipse cx="30" cy="75" rx="22" ry="5" fill="#000" opacity=".4"/><ellipse cx="30" cy="72" rx="28" ry="8" fill="#1a1006" stroke="#9b7429" stroke-width="1.8"/><path d="M8 72 L13 28 Q17 8 30 4 Q43 8 47 28 L52 72 Z" fill="#1a1006" stroke="#9b7429" stroke-width="1.8"/><path d="M9 64 L51 64 L50 58 L10 58 Z" fill="#8b6914" opacity=".9"/><circle cx="22" cy="47" r="3.5" fill="#f5e6c8" stroke="#5a3a18" stroke-width="1.2"/><circle cx="38" cy="47" r="3.5" fill="#f5e6c8" stroke="#5a3a18" stroke-width="1.2"/><circle cx="22" cy="47" r="1.2" fill="#1a0f00"/><circle cx="38" cy="47" r="1.2" fill="#1a0f00"/><path d="M17 41 Q22 38 27 40" stroke="#3a1f08" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M33 40 Q38 38 43 41" stroke="#3a1f08" stroke-width="2" fill="none" stroke-linecap="round"/><path d="${mouth}" stroke="#5a3a18" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="30" cy="2" r="2.5" fill="#ffd700"><animate attributeName="opacity" values=".4;1;.4" dur="2.5s" repeatCount="indefinite"/></circle></svg>`;}
+  function hatHTML(text,mood,explain){const mc=mood==="ok"?"mood-ok":mood==="err"?"mood-err":"";const expHTML=explain?`<div class="hat-bubble-explain" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(200,160,40,.3);font-size:12px;color:#d4b88c;">📖 ${explain}</div>`:"";return `<div class="hat-container ${mc}"><div class="hat-stage"><div class="hat-avatar" onclick="shakeHat()">${hatSVG(mood)}</div><div class="hat-bubble"><div class="hat-bubble-body">"${text}"</div>${expHTML}</div></div></div>`;}
+  window.shakeHat=function(){const f=document.getElementById("hatFig");if(!f)return;f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");};
+
+  // ============ 10 CONQUISTAS ============
+  const ACHIEVEMENTS = [
+    { id:"first_quiz", icon:"📝", name:"Primeiro Desafio", desc:"Complete 1 quiz", check:(s)=>s.totalQuizzes>=1 },
+    { id:"math5", icon:"🔢", name:"Aprendiz de Matemática", desc:"Complete 5 quizzes de Matemática", check:(s)=>s.mathQuizzes>=5 },
+    { id:"port5", icon:"📖", name:"Aprendiz de Português", desc:"Complete 5 quizzes de Português", check:(s)=>s.portQuizzes>=5 },
+    { id:"perfect", icon:"💯", name:"Perfeccionista", desc:"Acerte 10/10 em um quiz", check:(s)=>s._lastPerfect===true },
+    { id:"first_battle", icon:"⚔️", name:"Primeira Batalha", desc:"Vença 1 fase", check:(s)=>s.battleWins>=1 },
+    { id:"battle5", icon:"🛡️", name:"Guerreiro", desc:"Vença 5 fases", check:(s)=>s.battleWins>=5 },
+    { id:"battle10", icon:"👑", name:"Rei da Batalha", desc:"Vença todas as 10 fases", check:(s)=>s.battleWins>=10 },
+    { id:"total10", icon:"🏅", name:"Estudante Dedicado", desc:"Complete 10 quizzes", check:(s)=>s.totalQuizzes>=10 },
+    { id:"all_topics", icon:"🌟", name:"Explorador", desc:"Jogue todos os 7 tópicos", check:(s)=>s.topicsPlayed.length>=7 },
+    { id:"streak3", icon:"🔥", name:"Sequência de 3", desc:"Acerte 3 seguidas", check:(s)=>s._streak3===true }
+  ];
+  let P={totalQuizzes:0,mathQuizzes:0,portQuizzes:0,battleWins:0,topicsPlayed:[],achievements:[],newAchievements:[],_lastPerfect:false,_streak3:false};
+  try{const saved=localStorage.getItem("academia_achv9");if(saved)P={...P,...JSON.parse(saved)};}catch(e){}
+  function saveP(){try{localStorage.setItem("academia_achv9",JSON.stringify(P));}catch(e){}}
+  function checkAchievements(){ACHIEVEMENTS.forEach(ach=>{if(!P.achievements.includes(ach.id)&&ach.check(P)){P.achievements.push(ach.id);P.newAchievements.push(ach.id);setTimeout(()=>toast(`🏆 Conquista: ${ach.name}!`),300);}});if(P.newAchievements.length>0)saveP();}
+  function openAchievements(){const newIds=P.newAchievements;const modal=document.createElement("div");modal.className="modal-overlay";modal.innerHTML=`<div class="modal"><h2>🏆 Conquistas</h2><div class="ach-list">${ACHIEVEMENTS.map(a=>{const unlocked=P.achievements.includes(a.id);const isNew=newIds.includes(a.id);return`<div class="ach-item ${unlocked?'unlocked':'locked'}"><span class="ach-icon">${a.icon}</span><div class="ach-info"><div class="ach-name">${a.name}${isNew?'<span class="new-badge">NOVA</span>':''}</div><div class="ach-desc">${a.desc}</div></div><span class="ach-status ${unlocked?'ok':'lk'}">${unlocked?'✓':'🔒'}</span></div>`;}).join("")}</div><button class="modal-close" onclick="this.closest('.modal-overlay').remove()">Fechar</button></div>`;document.body.appendChild(modal);modal.addEventListener("click",(e)=>{if(e.target===modal)modal.remove();});P.newAchievements=[];saveP();}
+  function updateAchBtn(){if(["entry","modeSelect","subject","battleChoice","battleStart","battle","onlineLobby","difficulty","quiz"].includes(S.view)){const ab=document.getElementById("achBtn");if(!ab){const btn=document.createElement("button");btn.id="achBtn";btn.className="ach-btn";btn.onclick=openAchievements;btn.innerHTML='🏆';if(P.newAchievements.length>0){const bd=document.createElement("span");bd.className="badge";bd.textContent=P.newAchievements.length;btn.appendChild(bd);}document.body.appendChild(btn);}else{if(P.newAchievements.length>0){let bd=ab.querySelector(".badge");if(!bd){bd=document.createElement("span");bd.className="badge";ab.appendChild(bd);}bd.textContent=P.newAchievements.length;}else{const bd=ab.querySelector(".badge");if(bd)bd.remove();}}}}
+
+  function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2500);}
+  function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+  function rnd(arr){return arr[Math.floor(Math.random()*arr.length)];}
+  function generateOptions(ans,pool){const w=pool.filter(q=>q.ans!==ans).map(q=>q.ans);const u=[...new Set(w)];const s=shuffle(u).slice(0,3);while(s.length<3)s.push("???");return shuffle([ans,...s]);}
+  function heartsHTML(hp,max){return Array.from({length:max},(_,i)=>`<span class="heart ${i>=hp?'lost':''}">❤️</span>`).join('');}
+
+  const FRASES={home:["Ah, um novo aprendiz! Sou o Chapéu da Sabedoria, e vejo em ti um potencial que ainda não percebeste.","Hmm… deixa-me examinar tua mente. Sim, sim… há curiosidade aqui!","Séculos de sabedoria repousam sob esta aba. Hoje transferirei um pouco ao teu crânio curioso!","Bem-vindo, jovem! Sou o Chapéu da Sabedoria. Os livros não mordem — mas as perguntas sim!"],antes:["Pensa bem antes de responder. Eu vejo tudo aqui de cima…","Hmm, esta é uma boa questão. Confio em tua sabedoria!","Respira fundo. A resposta está na tua mente — eu a sinto!"],acerto:["EXCELENTE! Sabia que havia brilho nessa cabeça!","Perfeito! Tua mente está afiada como a espada de um cavaleiro sábio!","Brilhante! A sabedoria já estava em ti!"],erro:["Hmm... Não desta vez, jovem. Mas veja a explicação abaixo!","Errado! Mas não te abatas — eis o caminho correto:"],batalha:["A Batalha começa! Cada vitória é uma pedra no caminho da sabedoria!","O conhecimento é a arma mais poderosa. Vai, guerreiro!"],vitoria:["GLÓRIA! Tua sabedoria transcendeu os livros!","Perfeito! Em séculos de existência, poucas vezes vi tal domínio!"]};
+
+  const root=document.getElementById("root"),overlay=document.getElementById("resultOverlay");
+  let S={view:"entry",mode:"",difficulty:"",topic:null,qs:[],qi:0,correct:0,wrong:0,sel:null,done:false,streak:0,phases:Array(10).fill(false),phase:1,heroHP:3,maxHeroHP:3,monHP:3,maxMonHP:3,monster:null,bq:[],bqi:0,blog:"",bover:false,selectedTopics:new Set(["mat"]),onlineMode:false,roomId:null,playerId:null,playerName:"",opponentName:"",onlineHP:10,opponentHP:10,onlineAnswered:false,listeners:[],timestamp:0,selectedColor:"green",opponentColor:"green",isReady:false};
+  function render(html){root.innerHTML=html;updateAchBtn();}
+
+  function getPool(mode,topic,diff){const banks={mat:{ops:{easy:mathOpsEasy,normal:mathOpsNormal,hard:mathOpsHard},raiz:{easy:mathRaizEasy,normal:mathRaizNormal,hard:mathRaizHard},conj:{easy:mathConjEasy,normal:mathConjNormal,hard:mathConjHard}},por:{conec:{easy:portConecEasy,normal:portConecNormal,hard:portConecHard},gram:{easy:portGramEasy,normal:portGramNormal,hard:portGramHard},suj:{easy:portGramEasy,normal:portGramNormal,hard:portGramHard},lit:{easy:portGramEasy,normal:portGramNormal,hard:portGramHard}}};return banks[mode]?.[topic]?.[diff]||mathOpsEasy;}
+
+  // ============ TELAS ============
+  function goEntry(){S.view="entry";render(`<div class="page"><div class="bg"></div><div class="inner">
+    <div class="logo-shield">${logoShieldSVG()}</div><div class="eyebrow"><span class="flourish">✦</span><span>BEM-VINDO, NOBRE APRENDIZ</span><span class="flourish">✦</span></div>
+    <h1 class="title">📚 Academia <b>do Conhecimento</b></h1><div class="rule"><span>~</span>Chapéu da Sabedoria te aguarda<span>~</span></div>
+    <div class="home-hat-stage"><div class="home-hat-glow"></div><div class="hat-avatar" onclick="shakeHat()" style="width:110px;height:130px;">${hatSVG("ok")}</div></div>
+    <div class="intro-bubble"><div class="intro-bubble-header"><span style="font-size:16px;">🎩</span><span class="intro-bubble-badge">CHAPÉU DA SABEDORIA</span></div><div>"Olá, jovem aprendiz! Você quer entrar na Academia do Conhecimento para adquirir mais sabedoria e testar o que você já tem?"</div></div>
+    <div class="cards"><button class="card" onclick="goModeSelect()"><span class="card-ico">✅</span><span class="card-name">SIM</span></button><button class="card" onclick="goModeSelect()"><span class="card-ico">⚔️</span><span class="card-name">COM CERTEZA</span></button></div>
+    <p class="footer">"O saber não ocupa lugar, mas conquista o mundo."</p>
+  </div></div>`);}
+
+  function goModeSelect(){S.view="modeSelect";render(`<div class="page"><div class="bg"></div><div class="inner">
+    <button class="btn-back" onclick="goEntry()">← VOLTAR</button><div style="clear:both"></div>
+    <div class="logo-shield">${logoShieldSVG()}</div><div class="eyebrow"><span class="flourish">✦</span><span>ESCOLHA SEU CAMINHO</span><span class="flourish">✦</span></div>
+    ${hatHTML(rnd(FRASES.home),"normal")}<h1 class="title">Modos <b>de Estudo</b></h1>
+    <div class="cards"><button class="card" onclick="goSubject('mat')"><span class="card-ico">🔢</span><span class="card-name">Matemática</span></button><button class="card" onclick="goSubject('por')"><span class="card-ico">📖</span><span class="card-name">Português</span></button><button class="card card-wide" onclick="goBattleChoice()"><span class="card-ico">⚔️</span><span class="card-name">Batalha</span><span class="card-sub">Campanha • Online</span></button></div>
+  </div></div>`);}
+
+  function goBattleChoice(){S.view="battleChoice";render(`<div class="page"><div class="bg"></div><div class="inner">
+    <button class="btn-back" onclick="goModeSelect()">← VOLTAR</button><div style="clear:both"></div>
+    <div class="logo-shield">${logoShieldSVG()}</div><div class="eyebrow"><span class="flourish">⚔</span><span>BATALHA</span><span class="flourish">⚔</span></div>
+    ${hatHTML("Escolha teu campo de batalha!","normal")}<h1 class="title">Modo <b>Batalha</b></h1>
+    <div class="rule"><span>~</span>Campanha ou Online?<span>~</span></div>
+    <div class="cards"><button class="card" onclick="goBattleStart()"><span class="card-ico">🏰</span><span class="card-name">Campanha</span><span class="card-sub">10 fases · Solo</span></button><button class="card" onclick="goOnlineLobby()"><span class="card-ico">🌐</span><span class="card-name">Online</span><span class="card-sub">Duelo PvP</span></button></div>
+  </div></div>`);}
+
+  // ============ QUIZ ============
+  function goSubject(tab){S.view="subject";S.mode=tab;const topics=tab==="mat"?[{id:"ops",icon:"➕",name:"4 Operações"},{id:"raiz",icon:"√",name:"Raiz Quadrada"},{id:"conj",icon:"🔢",name:"Conjuntos Numéricos"}]:[{id:"conec",icon:"🔗",name:"Conectores"},{id:"gram",icon:"📝",name:"Gramática"},{id:"suj",icon:"🗣️",name:"Sujeito da Frase"},{id:"lit",icon:"📚",name:"Literatura"}];render(`<div class="page"><div class="bg"></div><div class="inner">
+    <button class="btn-back" onclick="goModeSelect()">← VOLTAR</button><div style="clear:both"></div>
+    <div class="eyebrow" style="margin-top:20px"><span class="flourish">✦</span><span>PERGAMINHO DOS SABERES</span><span class="flourish">✦</span></div>
+    <h1 class="title" style="font-size:clamp(34px,8vw,60px)">${tab==="mat"?"Matemática":"Português"}</h1>
+    <div class="rule"><span>✦</span><span>Escolhe vosso tópico</span><span>✦</span></div>
+    <div class="topics">${topics.map(t=>`<div class="topic" onclick="goDifficulty('${t.id}')"><span class="topic-ico">${t.icon}</span><div class="topic-body"><div class="topic-name">${t.name}</div><div class="topic-meta">Fácil · Normal · Difícil</div></div><span class="topic-arrow">▸</span></div>`).join("")}</div>
+  </div></div>`);}
+
+  function goDifficulty(tid){S.topic=tid;S.view="difficulty";render(`<div class="page"><div class="bg"></div><div class="inner">
+    <button class="btn-back" onclick="goSubject('${S.mode}')">← VOLTAR</button><div style="clear:both"></div>
+    <div class="eyebrow" style="margin-top:20px"><span class="flourish">✦</span><span>NÍVEL DE DIFICULDADE</span><span class="flourish">✦</span></div>
+    <h1 class="title">Escolha a <b>Dificuldade</b></h1>
+    <div class="diff-grid"><div class="diff-card easy" onclick="startQuiz('easy')"><span class="diff-icon">🌱</span>Fácil</div><div class="diff-card normal" onclick="startQuiz('normal')"><span class="diff-icon">⚡</span>Normal</div><div class="diff-card hard" onclick="startQuiz('hard')"><span class="diff-icon">🔥</span>Difícil</div></div>
+  </div></div>`);}
+
+  function startQuiz(diff){S.difficulty=diff;const pool=getPool(S.mode,S.topic,diff);if(!P.topicsPlayed.includes(S.topic)){P.topicsPlayed.push(S.topic);saveP();}const sel=shuffle(pool).slice(0,10);S.qs=sel.map(q=>({...q,opts:generateOptions(q.ans,pool)}));S.qi=0;S.correct=0;S.wrong=0;S.sel=null;S.done=false;S.streak=0;S.view="quiz";renderQ();}
+
+  function renderQ(){const q=S.qs[S.qi];if(!q){endQuiz();return;}const t=S.qs.length;const pct=S.done?((S.qi+1)/t)*100:(S.qi/t)*100;const isOk=S.done&&S.sel===q.ans;const isErr=S.done&&S.sel!==q.ans;const hm=S.done?(isOk?"ok":"err"):"normal";const ht=S.done?(isOk?rnd(FRASES.acerto):rnd(FRASES.erro)):rnd(FRASES.antes);const he=(S.done&&isErr)?(q.exp||""):"";render(`<div class="page"><div class="bg"></div><div class="inner" style="padding-top:14px">
+    <div class="quiz-header"><button class="btn-back" onclick="goDifficulty('${S.topic}')">←</button><div class="quiz-mid"><div class="quiz-name">${S.difficulty==='easy'?'🌱 Fácil':S.difficulty==='normal'?'⚡ Normal':'🔥 Difícil'}</div><div class="quiz-meta">Pergunta ${S.qi+1} de ${t}</div></div><div class="quiz-score">✅${S.correct} ❌${S.wrong}</div></div>
+    <div class="progress"><div class="progress-fill" style="width:${pct}%"></div></div>${hatHTML(ht,hm,he)}
+    <div class="scroll"><div class="scroll-tag">❦ Pergunta ❦</div><div class="q-text">${q.q}</div>
+    <div class="options">${q.opts.map(o=>{let cls="opt";if(S.done){if(o===q.ans)cls+=" correct";else if(o===S.sel)cls+=" wrong";}else if(o===S.sel)cls+=" selected";return `<button class="${cls}" ${S.done?"disabled":""} onclick="pick('${o.replace(/'/g,"\\'")}')"><span class="opt-dot">✦</span><span>${o}</span></button>`;}).join("")}</div></div>
+    ${!S.done?`<button class="btn-main ${S.sel?"active":"off"}" ${S.sel?"":"disabled"} onclick="confirm()">⚔ Confirmar</button>`:`<button class="btn-main active" onclick="next()">${S.qi+1>=t?"Ver Resultado":"Próxima ▸"}</button>`}
+  </div></div>`);if(S.done)setTimeout(shakeHat,200);}
+
+  window.pick=function(o){if(S.done)return;S.sel=o;renderQ();};
+  window.confirm=function(){if(S.done||!S.sel)return;const q=S.qs[S.qi];const ok=S.sel===q.ans;S.done=true;if(ok){S.correct++;S.streak++;if(S.streak>=3)P._streak3=true;}else{S.wrong++;S.streak=0;}renderQ();};
+  window.next=function(){const ni=S.qi+1;if(ni>=S.qs.length){endQuiz();return;}S.qi=ni;S.sel=null;S.done=false;renderQ();};
+
+  function endQuiz(){const t=S.qs.length;const pct=S.correct/t;P.totalQuizzes++;if(S.mode==="mat")P.mathQuizzes++;else P.portQuizzes++;if(pct===1)P._lastPerfect=true;saveP();checkAchievements();const stars=pct>=.9?3:pct>=.6?2:pct>=.3?1:0;const hatTxt=stars>=3?rnd(FRASES.vitoria):"Bom esforço, aprendiz! Continua forjando teu saber.";const hatMood=stars>=3?"ok":"normal";render(`<div class="page"><div class="bg"></div><div class="inner">
+    <div class="eyebrow"><span class="flourish">❦</span><span>PERGAMINHO FINAL</span><span class="flourish">❦</span></div>
+    <h1 class="title">${stars>=3?"Triunfo!":stars>=1?"Bravura!":"Persevera!"}</h1>
+    <div class="stars" style="font-size:40px;letter-spacing:10px;margin:8px 0;">${[0,1,2].map(i=>`<span class="${i<stars?'star-on':'star-off'}" style="color:${i<stars?'#c89020':'rgba(58,36,18,.25)'}">★</span>`).join("")}</div>
+    <div class="stat-row"><div class="stat-badge"><span class="stat-icon">✅</span>Acertos: ${S.correct}</div><div class="stat-badge"><span class="stat-icon">❌</span>Erros: ${S.wrong}</div></div>
+    ${hatHTML(hatTxt,hatMood,"")}
+    <div class="rule"><span>✦</span><span>${stars>=3?"Tua sabedoria iguala-se à dos mestres.":stars>=2?"Quase perfeito, nobre aprendiz.":"Continua a forjar teu saber."}</span><span>✦</span></div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px"><button class="btn-main active" style="width:auto;padding:11px 20px" onclick="startQuiz('${S.difficulty}')">⚔ Nova Jornada</button><button class="btn-main" style="width:auto;padding:11px 20px;background:transparent" onclick="goDifficulty('${S.topic}')">📋 Dificuldade</button></div>
+  </div></div>`);}
+
+  // ============ BATALHA CAMPANHA (10 FASES) ============
+  function goBattleStart(){S.view="battleStart";S.onlineMode=false;const done=S.phases.filter(Boolean).length;render(`<div class="page"><div class="bg"></div><div class="inner">
+    <button class="btn-back" onclick="goBattleChoice()">← VOLTAR</button><div style="clear:both"></div>
+    <div class="eyebrow" style="margin-top:20px"><span class="flourish">⚔</span><span>BATALHA CAMPANHA</span><span class="flourish">⚔</span></div>
+    ${hatHTML(rnd(FRASES.batalha),"normal")}<h2 class="title">Escolha seu <b>campo</b></h2>
+    <div class="rule"><span>✦</span><span>${done}/10 fases · Fácil(1-3) Normal(4-6) Difícil(7-10)</span><span>✦</span></div>
+    <div class="topic-grid"><div class="topic-opt ${S.selectedTopics.has('mat')?'sel':''}" data-key="mat" onclick="toggleBT(this)"><span class="topic-ico">🔢</span>Matemática</div><div class="topic-opt ${S.selectedTopics.has('por')?'sel':''}" data-key="por" onclick="toggleBT(this)"><span class="topic-ico">📖</span>Português</div></div>
+    <div class="path">${Array.from({length:10},(_,i)=>{const locked=i>done,done2=i<done,current=i===done,side=i%2===0?"left":"right";const diff=i<3?"🌱":i<6?"⚡":"🔥";return`<div class="path-row ${side}"><div class="path-conn ${i===0?'first':''}"></div><button class="phase-node ${locked?'locked':''} ${done2?'done':''} ${current?'current':''}" ${locked?'disabled':''} onclick="startCampaignPhase(${i+1})"><span class="phase-num">${locked?'🔒':done2?'⭐':i+1}</span><span class="phase-lbl">${diff} Fase ${i+1}</span></button></div>`;}).join("")}</div>
+  </div></div>`);}
+
+  window.toggleBT=function(el){const key=el.dataset.key;if(S.selectedTopics.has(key)){if(S.selectedTopics.size>1)S.selectedTopics.delete(key);}else S.selectedTopics.add(key);el.classList.toggle("sel");};
+
+  function startCampaignPhase(p){const diff=p<=3?"easy":p<=6?"normal":"hard";const allMath=[...getPool("mat","ops",diff),...getPool("mat","raiz",diff),...getPool("mat","conj",diff)];const allPort=[...getPool("por","conec",diff),...getPool("por","gram",diff),...getPool("por","suj",diff),...getPool("por","lit",diff)];let pool=[];if(S.selectedTopics.has("mat"))pool=pool.concat(allMath);if(S.selectedTopics.has("por"))pool=pool.concat(allPort);if(pool.length===0){S.selectedTopics.add("mat");pool=[...allMath];}S.phase=p;S.monster=monsters[Math.min(p-1,monsters.length-1)];S.maxMonHP=3+Math.floor((p-1)/3);S.monHP=S.maxMonHP;S.maxHeroHP=3;S.heroHP=S.maxHeroHP;S.onlineMode=false;const selected=shuffle(pool).slice(0,10);S.bq=selected.map(q=>({...q,opts:generateOptions(q.ans,pool)}));S.bqi=0;S.blog=`⚔️ Fase ${p}: Um ${S.monster.name} apareceu!`;S.bover=false;S.view="battle";renderBattle();}
+
+  function renderBattle(){const mon=S.monster;const q=S.bq[S.bqi];render(`<div class="page"><div class="bg"></div><div class="inner" style="padding-top:14px">
+    <button class="btn-back" onclick="${S.onlineMode?'leaveOnline();goOnlineLobby()':'goBattleStart()'}">← ${S.onlineMode?'Sair':'Mapa'}</button>
+    <div class="eyebrow" style="margin-top:20px"><span class="flourish">⚔</span><span>${S.onlineMode?'DUELO ONLINE':`FASE ${S.phase}`}</span><span class="flourish">⚔</span></div>
+    ${S.onlineMode?renderOnlineArena():renderCampaignArena(mon)}
+    ${q&&!S.bover?`<div class="scroll"><div class="scroll-tag">❦ Pergunta ❦</div><div class="q-text">${q.q}</div><div class="options">${q.opts.map(o=>`<button class="opt" onclick="${S.onlineMode?`onlineAnswer('${o.replace(/'/g,"\\'")}')`:`battleAnswer('${o.replace(/'/g,"\\'")}')`}"><span class="opt-dot">✦</span><span>${o}</span></button>`).join("")}</div></div>`:''}
+  </div></div>`);}
+
+  function renderCampaignArena(mon){return `<div class="arena"><div class="stage"><div class="fighter"><div class="fighter-name hero-name">🗡 Herói</div><div class="lives">${heartsHTML(S.heroHP,S.maxHeroHP)}</div>${heroHTML("green")}</div><div class="vs-badge">VS</div><div class="fighter"><div class="fighter-name monster-name">👹 ${mon.name}</div><div class="lives">${heartsHTML(S.monHP,S.maxMonHP)}</div>${monsterHTML(mon.type)}</div></div><div class="arena-floor"></div></div>
+    <div class="bars-row"><div class="bar-wrap bar-hero"><div class="bar-label"><span>❤️ Herói</span><span>${S.heroHP}/${S.maxHeroHP}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(S.heroHP/S.maxHeroHP)*100}%"></div></div></div><div class="bar-wrap bar-monster"><div class="bar-label"><span>💀 ${mon.name}</span><span>${S.monHP}/${S.maxMonHP}</span></div><div class="bar-track"><div class="bar-fill" style="width:${(S.monHP/S.maxMonHP)*100}%"></div></div></div></div><div class="battle-log">${S.blog}</div>`;}
+
+  function renderOnlineArena(){return `<div class="arena"><div class="stage"><div class="fighter"><div class="fighter-name hero-name">🗡 Você</div><div class="lives">${heartsHTML(S.onlineHP,10)}</div>${heroHTML(S.selectedColor)}</div><div class="vs-badge">VS</div><div class="fighter"><div class="fighter-name monster-name">👤 ${S.opponentName||'Oponente'}</div><div class="lives">${heartsHTML(S.opponentHP,10)}</div>${heroHTML(S.opponentColor)}</div></div><div class="arena-floor"></div></div>
+    <div class="bars-row"><div class="bar-wrap bar-hero"><div class="bar-label"><span>❤️ Você</span><span>${S.onlineHP}/10</span></div><div class="bar-track"><div class="bar-fill" style="width:${(S.onlineHP/10)*100}%"></div></div></div><div class="bar-wrap bar-online"><div class="bar-label"><span>💙 ${S.opponentName||'Oponente'}</span><span>${S.opponentHP}/10</span></div><div class="bar-track"><div class="bar-fill bar-online" style="width:${(S.opponentHP/10)*100}%"></div></div></div></div><div class="battle-log">${S.blog}</div>`;}
+
+  window.battleAnswer=function(sel){if(S.bover)return;const q=S.bq[S.bqi];if(!q)return;const correct=sel===q.ans;const allOpts=document.querySelectorAll(".options .opt");allOpts.forEach(b=>{b.disabled=true;const txt=b.textContent.replace('✦','').trim();if(txt===q.ans)b.classList.add("correct");if(txt===sel&&!correct)b.classList.add("wrong");});if(correct){S.monHP=Math.max(0,S.monHP-1);S.blog=`✅ Acertou!`;animateEl("heroSprite","attack");setTimeout(()=>animateEl("monsterSprite","hit"),200);}else{S.heroHP=Math.max(0,S.heroHP-1);S.blog=`❌ Errou! ${q.exp||''}`;animateEl("monsterSprite","attack");setTimeout(()=>animateEl("heroSprite","hit"),200);}setTimeout(()=>{if(S.monHP<=0){battleEnd(true);return;}if(S.heroHP<=0){battleEnd(false);return;}S.bqi++;if(S.bqi>=S.bq.length)S.bqi=0;renderBattle();},1500);};
+
+  function animateEl(id,cls){const el=document.getElementById(id);if(el){el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),500);}}
+  function battleEnd(won){S.bover=true;if(won){S.phases[S.phase-1]=true;P.battleWins++;saveP();checkAchievements();}renderBattle();document.getElementById("resEmoji").textContent=won?"🏆":"💀";document.getElementById("resTitle").textContent=won?"Vitória!":"Derrota!";document.getElementById("resMsg").textContent=won?`Fase ${S.phase} conquistada!`:`O ${S.monster.name} venceu...`;overlay.style.display="flex";}
+  window.resetBattle=function(){overlay.style.display="none";S.bover=false;if(S.onlineMode)goOnlineLobby();else goBattleStart();};
+
+  // ============ MODO ONLINE (MANTIDO INTACTO) ============
+  function goOnlineLobby(){
+    leaveOnline();S.view="onlineLobby";S.onlineMode=true;S.onlineHP=10;S.opponentHP=10;S.isReady=false;
+    render(`<div class="page"><div class="bg"></div><div class="inner">
+      <button class="btn-back" onclick="leaveOnline();goBattleChoice()">← VOLTAR</button><div style="clear:both"></div>
+      <div class="logo-shield">${logoShieldSVG()}</div>
+      <div class="eyebrow"><span class="flourish">🌐</span><span>BATALHA ONLINE</span><span class="flourish">🌐</span></div>
+      ${hatHTML("Desafie outro aprendiz em tempo real!","normal")}<h1 class="title">Duelo <b>PvP</b> (10 ❤️)</h1>
+      <div class="rule"><span>~</span>Escolha sua cor e clique em PRONTO<span>~</span></div>
+      <div class="player-card" style="background:linear-gradient(180deg,rgba(255,235,190,.3),rgba(180,130,70,.15));border:1.5px solid #3a2412;border-radius:12px;padding:14px;margin:8px 0;">
+        <p style="font-weight:700;margin-bottom:8px;">🎨 Escolha a cor do seu personagem:</p>
+        <div class="color-picker">
+          <div class="color-opt ${S.selectedColor==='green'?'selected':''}" style="background:#2d5a1e;" onclick="selectColor('green')"></div>
+          <div class="color-opt ${S.selectedColor==='blue'?'selected':''}" style="background:#1a5fa8;" onclick="selectColor('blue')"></div>
+          <div class="color-opt ${S.selectedColor==='red'?'selected':''}" style="background:#c0392b;" onclick="selectColor('red')"></div>
+          <div class="color-opt ${S.selectedColor==='purple'?'selected':''}" style="background:#5a1db0;" onclick="selectColor('purple')"></div>
+        </div>
+      </div>
+      <div class="cards"><div class="card card-wide" onclick="createRoom()"><span class="card-ico">🏠</span><span class="card-name">Criar Sala</span></div></div>
+      <div style="margin:20px 0"><input id="roomCodeInput" placeholder="Código da sala" style="width:100%;padding:14px;text-align:center;border-radius:8px;"/></div>
+      <button class="btn-main active" onclick="joinRoom()">🔍 Entrar na Sala</button>
+    </div></div>`);
+  }
+
+  window.selectColor=function(color){S.selectedColor=color;goOnlineLobby();};
+  function createRoom(){const code=Math.random().toString(36).substring(2,8).toUpperCase();S.roomId=code;S.playerId="player1";db.ref(`rooms/${code}`).set({player1:{hp:10,name:"Criador",ready:false,color:S.selectedColor,answered:false,timestamp:0},player2:{hp:10,name:"",ready:false,color:"green",answered:false,timestamp:0},status:"waiting",winner:null}).then(()=>{renderRoomLobby(code);listenRoom();});}
+  function joinRoom(){const code=document.getElementById("roomCodeInput")?.value?.trim().toUpperCase();if(!code)return toast("Código inválido!");S.roomId=code;S.playerId="player2";db.ref(`rooms/${code}`).once("value").then(snap=>{if(!snap.exists())return toast("Sala não encontrada!");db.ref(`rooms/${code}/player2`).update({name:"Desafiante",color:S.selectedColor,hp:10}).then(()=>{renderRoomLobby(code);listenRoom();});});}
+  
+  function renderRoomLobby(code){render(`<div class="page"><div class="bg"></div><div class="inner">
+    <button class="btn-back" onclick="leaveOnline();goOnlineLobby()">← SAIR</button><div style="clear:both"></div>
+    <div class="eyebrow"><span class="flourish">🌐</span><span>SALA DE ESPERA</span><span class="flourish">🌐</span></div>
+    ${hatHTML("Clique em PRONTO quando estiver preparado!","normal")}
+    <h1 class="title">Sala <b>${code}</b></h1><div class="room-code">${code}</div>
+    <div class="stat-row"><div class="stat-badge"><span class="stat-icon">🟢</span>Você: <span id="myReadyLabel">${S.isReady?'Pronto!':'Aguardando...'}</span></div><div class="stat-badge"><span class="stat-icon" id="oppStatus">🟡</span>Oponente: <span id="oppLabel">Aguardando...</span></div></div>
+    <button class="btn-ready ${S.isReady?'ready':''}" id="readyBtn" onclick="toggleReady()">${S.isReady?'✅ PRONTO!':'⚔️ PRONTO PARA DUELAR'}</button>
+  </div></div>`);}
+
+  window.toggleReady=function(){if(!S.roomId||!S.playerId)return;S.isReady=!S.isReady;db.ref(`rooms/${S.roomId}/${S.playerId}`).update({ready:S.isReady});renderRoomLobby(S.roomId);};
+
+  function listenRoom(){if(!S.roomId)return;const roomRef=db.ref(`rooms/${S.roomId}`);S.listeners.push(`rooms/${S.roomId}`);roomRef.on("value",snap=>{const data=snap.val();if(!data)return;
+    if(data.status==="waiting"){const opp=data[S.playerId==="player1"?"player2":"player1"];if(opp.color)S.opponentColor=opp.color;const oppStatus=document.getElementById("oppStatus");const oppLabel=document.getElementById("oppLabel");if(oppStatus&&oppLabel){oppStatus.textContent=opp.ready?"🟢":"🟡";oppLabel.textContent=opp.ready?`${opp.name||'Oponente'} - Pronto!`:(opp.name||'Aguardando...');}if(data.player1.ready&&data.player2.ready&&S.isReady){roomRef.update({status:"playing"});}}
+    if(data.status==="playing"){S.onlineHP=data[S.playerId].hp;S.opponentHP=data[S.playerId==="player1"?"player2":"player1"].hp;if(S.view!=="battle"){S.view="battle";S.onlineMode=true;S.bover=false;const pool=shuffle(GLOBAL_ONLINE_POOL).slice(0,10);S.bq=pool.map(q=>({...q,opts:generateOptions(q.ans,GLOBAL_ONLINE_POOL)}));S.bqi=0;S.blog="⚔️ Duelo iniciado! 10 ❤️ cada. Acertar causa dano!";renderBattle();}}
+    if(data.status==="finished"){const won=data.winner===S.playerId;document.getElementById("resEmoji").textContent=won?"🏆":"💀";document.getElementById("resTitle").textContent=won?"Vitória!":"Derrota!";document.getElementById("resMsg").textContent=won?"Você venceu o duelo!":"Seu oponente venceu!";overlay.style.display="flex";S.bover=true;}
+  });}
+
+  window.onlineAnswer=function(sel){if(S.onlineAnswered||S.bover)return;S.onlineAnswered=true;const q=S.bq[S.bqi];if(!q)return;db.ref(`rooms/${S.roomId}/${S.playerId}`).update({answered:true,correct:sel===q.ans,timestamp:Date.now()});setTimeout(()=>{db.ref(`rooms/${S.roomId}`).once("value").then(snap=>{const d=snap.val();if(!d||d.status!=="playing")return;const p1=d.player1,p2=d.player2;if(p1.answered&&p2.answered){let p1Hp=p1.hp,p2Hp=p2.hp;if(p1.correct&&!p2.correct)p2Hp--;else if(!p1.correct&&p2.correct)p1Hp--;else if(p1.correct&&p2.correct){if(p1.timestamp<p2.timestamp)p2Hp--;else p1Hp--;}let win=null,newStatus="playing";if(p1Hp<=0){win="player2";newStatus="finished";}else if(p2Hp<=0){win="player1";newStatus="finished";}db.ref(`rooms/${S.roomId}`).update({"player1/answered":false,"player1/hp":p1Hp,"player2/answered":false,"player2/hp":p2Hp,status:newStatus,winner:win});S.onlineAnswered=false;}});},1500);};
+
+  function leaveOnline(){if(S.listeners.length>0){S.listeners.forEach(l=>db.ref(l).off());S.listeners=[];}if(S.roomId){db.ref(`rooms/${S.roomId}`).off();S.roomId=null;}S.onlineMode=false;}
+
+  goEntry();
+</script>
+</body>
+</html> 
